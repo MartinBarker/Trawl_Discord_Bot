@@ -11,6 +11,7 @@ const { Client, Collection, GatewayIntentBits } = require('discord.js');
 const db = require('./db');
 const { createApiServer } = require('./api/server');
 const scheduler = require('./lib/scheduler');
+const { startRetention } = require('./lib/retention');
 
 const client = new Client({
     intents: [
@@ -58,6 +59,10 @@ for (const folder of commandFolders) {
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const api = createApiServer({ discordClient: client });
 api.listen(PORT, () => console.log(`Express API listening on :${PORT}`));
+
+// Daily refresh/purge of cached YouTube data (YouTube API policy III.E.4).
+// Needs only the database, not the Discord gateway.
+startRetention();
 
 // ---- Discord events ----
 client.once('clientReady', async () => {

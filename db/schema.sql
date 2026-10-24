@@ -126,6 +126,21 @@ CREATE TABLE IF NOT EXISTS scan_playlists (
 -- spending a YouTube API call on every page load.
 ALTER TABLE scan_playlists ADD COLUMN IF NOT EXISTS youtube_playlist_title TEXT;
 
+-- When the cached YouTube fields (channel name/ID, playlist title) were last
+-- fetched from the API. lib/retention.js re-fetches or clears them so nothing is
+-- kept more than 30 days without a refresh (YouTube API policy III.E.4).
+-- Existing rows are backfilled from their own timestamps, so they count from
+-- when they were actually stored.
+ALTER TABLE youtube_tokens ADD COLUMN IF NOT EXISTS refreshed_at TIMESTAMPTZ;
+UPDATE youtube_tokens SET refreshed_at = updated_at WHERE refreshed_at IS NULL;
+ALTER TABLE youtube_tokens ALTER COLUMN refreshed_at SET DEFAULT NOW();
+ALTER TABLE youtube_tokens ALTER COLUMN refreshed_at SET NOT NULL;
+
+ALTER TABLE scan_playlists ADD COLUMN IF NOT EXISTS refreshed_at TIMESTAMPTZ;
+UPDATE scan_playlists SET refreshed_at = created_at WHERE refreshed_at IS NULL;
+ALTER TABLE scan_playlists ALTER COLUMN refreshed_at SET DEFAULT NOW();
+ALTER TABLE scan_playlists ALTER COLUMN refreshed_at SET NOT NULL;
+
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_scan_jobs_guild
     ON scan_jobs(guild_id);
